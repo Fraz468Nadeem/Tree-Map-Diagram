@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Treemap Diagram</title>
+
+<script src="https://d3js.org/d3.v7.min.js"></script>
+
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    text-align: center;
+    background: #f5f5f5;
+  }
+
+  #title {
+    margin-top: 20px;
+  }
+
+  #description {
+    margin-bottom: 20px;
+    color: #555;
+  }
+
+  svg {
+    background: white;
+    display: block;
+    margin: auto;
+  }
+
+  .tile {
+    stroke: white;
+    stroke-width: 1;
+  }
+
+  .tile-text {
+    pointer-events: none;
+    font-size: 10px;
+  }
+
+  #tooltip {
+    position: absolute;
+    visibility: hidden;
+    background: rgba(0,0,0,0.85);
+    color: white;
+    padding: 8px;
+    border-radius: 4px;
+    font-size: 12px;
+  }
+
+  #legend {
+    margin-top: 20px;
+  }
+
+  .legend-item {
+    stroke: #333;
+  }
+</style>
+</head>
+
+<body>
+
+<h1 id="title">Video Game Sales Treemap</h1>
+
+<p id="description">
+Top 100 Most Sold Video Games Grouped by Platform
+</p>
+
+<div id="tooltip"></div>
+
+<svg id="treemap" width="1000" height="600"></svg>
+
+<svg id="legend" width="500" height="150"></svg>
+
+<script>
+
+const DATA_URL =
+"https://cdn.freecodecamp.org/testable-projects-fcc/data/tree_map/video-game-sales-data.json";
+
+const width = 1000;
+const height = 600;
+
+const svg = d3.select("#treemap");
+
+const tooltip = d3.select("#tooltip");
+
+const color = d3.scaleOrdinal(d3.schemeCategory10);
+
+d3.json(DATA_URL).then(data => {
+
+  const root = d3.hierarchy(data)
+    .sum(d => d.value)
+    .sort((a, b) => b.value - a.value);
+
+  d3.treemap()
+    .size([width, height])
+    .paddingInner(1)
+    (root);
+
+  const categories =
+    [...new Set(root.leaves().map(d => d.data.category))];
+
+  const tiles = svg.selectAll("g")
+    .data(root.leaves())
+    .enter()
+    .append("g")
+    .attr("transform",
+      d => `translate(${d.x0},${d.y0})`
+    );
+
+  tiles.append("rect")
+    .attr("class", "tile")
+    .attr("data-name", d => d.data.name)
+    .attr("data-category", d => d.data.category)
+    .attr("data-value", d => d.data.value)
+    .attr("fill", d => color(d.data.category))
+    .attr("width", d => d.x1 - d.x0)
+    .attr("height", d => d.y1 - d.y0)
+    .on("mousemove", (event, d) => {
+
+      tooltip
+        .style("visibility", "visible")
+        .attr("data-value", d.data.value)
+        .html(
+          `<strong>${d.data.name}</strong><br>
+          Category: ${d.data.category}<br>
+          Value: ${d.data.value}`
+        )
+        .style("left", (event.pageX + 15) + "px")
+        .style("top", (event.pageY - 30) + "px");
+
+    })
+    .on("mouseout", () => {
+      tooltip.style("visibility", "hidden");
+    });
+
+  tiles.append("text")
+    .attr("class", "tile-text")
+    .attr("x", 4)
+    .attr("y", 12)
+    .selectAll("tspan")
+    .data(d => d.data.name.split(/(?=[A-Z][^A-Z])/))
+    .enter()
+    .append("tspan")
+    .attr("x", 4)
+    .attr("dy", "1em")
+    .text(d => d);
+
+  // LEGEND
+
+  const legendSvg = d3.select("#legend");
+
+  const legendItemSize = 18;
+  const legendSpacing = 10;
+  const itemsPerRow = 3;
+
+  const legend = legendSvg.selectAll("g")
+    .data(categories)
+    .enter()
+    .append("g")
+    .attr("transform", (d, i) => {
+
+      const x =
+        (i % itemsPerRow) * 150;
+
+      const y =
+        Math.floor(i / itemsPerRow) * 30;
+
+      return `translate(${x},${y})`;
+    });
+
+  legend.append("rect")
+    .attr("class", "legend-item")
+    .attr("width", legendItemSize)
+    .attr("height", legendItemSize)
+    .attr("fill", d => color(d));
+
+  legend.append("text")
+    .attr("x", legendItemSize + 5)
+    .attr("y", 14)
+    .text(d => d);
+
+});
+
+</script>
+
+<!-- FCC Testing Script -->
+<script src="https://cdn.freecodecamp.org/testable-projects-fcc/v1/bundle.js"></script>
+
+</body>
+</html>
